@@ -15,11 +15,12 @@ mkdir -p "$home/.config" "$stub_bin"
 cp -r "$ROOT/config/hypr" "$home/.config/hypr"
 
 # The menu reads binds from Hyprland, which is not running here, so stand in for
-# it. A Lua bind reports dispatcher __lua and no arg, and the menu recovers both
-# from the Lua source; an exec bind carries its own command. Both shapes matter:
-# what two chords dispatch is what decides whether they share a row.
+# it. Hyprland 0.57 reports a Lua bind as HL.Dispatcher(<name>) with an opaque
+# numeric arg, and the menu recovers both from the Lua source; an exec bind
+# carries its own command. Both shapes matter: what two chords dispatch is what
+# decides whether they share a row.
 lua_bind() {
-  printf 'bind\n\tmodmask: %s\n\tsubmap: \n\tkey: %s\n\tkeycode: 0\n\tcatchall: false\n\tdescription: %s\n\tdispatcher: __lua\n\targ: \n' "$1" "$2" "$3"
+  printf 'bind\n\tmodmask: %s\n\tsubmap: \n\tkey: %s\n\tkeycode: 0\n\tcatchall: false\n\tdescription: %s\n\tdispatcher: HL.Dispatcher(exec_cmd)\n\targ: %s:%s\n' "$1" "$2" "$3" "$1" "$2"
 }
 
 exec_bind() {
@@ -101,12 +102,16 @@ pass "no entry outgrows the width the menu gives it"
 # the entry: XF86Calculator alone belongs in the tail the menu keeps for media
 # keys, while the calculator itself sits in the body of the list.
 stub_hyprctl <<BINDS
-$(exec_bind 68 "SUPER CTRL + Q" "Calculator" "omacalc")
-$(exec_bind 0 "XF86Calculator" "Calculator" "omacalc")
+$(lua_bind 68 "SUPER CTRL + Q" "Calculator")
+$(lua_bind 0 "XF86Calculator" "Calculator")
 $(exec_bind 8 "ALT + TAB" "Reveal active window on top" "true")
 BINDS
 
 rendered=$(keybindings)
+(( $(grep -c '→ Calculator$' <<<"$rendered") == 1 )) ||
+  fail "the two calculator chords share one row" "$rendered"
+grep -q 'SUPER CTRL + Q / XF86Calculator  *→ Calculator' <<<"$rendered" ||
+  fail "the calculator row names both chords" "$rendered"
 (( $(grep -n '→ Calculator$' <<<"$rendered" | cut -d: -f1) <
    $(grep -n '→ Reveal active window on top$' <<<"$rendered" | cut -d: -f1) )) ||
   fail "a shared chord does not change where its entry ranks" "$rendered"

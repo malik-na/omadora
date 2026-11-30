@@ -339,13 +339,26 @@ dynamic_bindings() {
         key="${key%"${key##*[![:space:]]}"}"
       fi
 
-      if [[ $dispatcher == "__lua" && -n $description && -n $key ]]; then
-        cache_key="$modmask,$description,$key"
-        dispatcher="${LUA_BIND_DISPATCHER_MAP["$cache_key"]}"
-        arg="${LUA_BIND_ARG_MAP["$cache_key"]}"
+      # Hyprland 0.57 reports Lua dispatchers as HL.Dispatcher(<name>) with an
+      # opaque numeric arg; older builds report __lua and no arg. The numeric arg
+      # only means something inside the config provider, so recover the real
+      # dispatcher and command from the source-derived cache in both shapes.
+      if [[ $dispatcher == "__lua" || $dispatcher == *"HL.Dispatcher("* ]]; then
+        if [[ -n $description && -n $key ]]; then
+          cache_key="$modmask,$description,$key"
+          if [[ -n ${LUA_BIND_DISPATCHER_MAP["$cache_key"]} ]]; then
+            dispatcher="${LUA_BIND_DISPATCHER_MAP["$cache_key"]}"
+            arg="${LUA_BIND_ARG_MAP["$cache_key"]}"
+          else
+            dispatcher=""
+            arg=""
+          fi
+        fi
       fi
 
-      [[ -z $description && $dispatcher == "__lua" ]] && continue
+      if [[ -z $description ]] && [[ $dispatcher == "__lua" || $dispatcher == *"HL.Dispatcher("* ]]; then
+        continue
+      fi
 
       # The Copilot key just duplicates an existing binding, so keep it hidden
       [[ $key == "code:201" ]] && continue
@@ -571,7 +584,7 @@ output_binding_records_uncached() {
 
 keybindings_cache_key() {
   {
-    printf 'v13\n'
+    printf 'v14\n'
     hyprctl devices 2>/dev/null | grep -F 'active keymap:'
     hyprctl binds 2>/dev/null
   } | sha256sum | awk '{ print $1 }'
