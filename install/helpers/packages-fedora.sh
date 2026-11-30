@@ -36,6 +36,25 @@ fedora_package_installed() {
   rpm -q "$1" &>/dev/null
 }
 
+# The base package list is a set of requirements, not just a one-time install list. When a
+# package is already present (for example, preinstalled by the Fedora Asahi image as a
+# dependency), the base installer skips it and dnf keeps it marked as a dependency. A later
+# `dnf autoremove` then removes it, breaking Omarchy. Mark skipped base packages as
+# user-installed so dnf treats them as required. First-party tools are not rpm packages and
+# are filtered out by the rpm check.
+fedora_mark_packages_installed() {
+  local package
+  local -a packages=()
+
+  for package in "$@"; do
+    rpm -q "$package" &>/dev/null && packages+=("$package")
+  done
+
+  ((${#packages[@]} > 0)) || return 0
+
+  sudo dnf -y mark user "${packages[@]}"
+}
+
 fedora_remove_package() {
   sudo dnf remove -y "$1"
 }
