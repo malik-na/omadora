@@ -105,6 +105,7 @@ bump. Recipes track the upstream `omacom-io/omarchy-pkgs` PKGBUILDs. Binaries la
 | Tool | aarch64 source | Mechanism |
 |---|---|---|
 | `aether` (wallpaper theming) | [`bjarneo/aether`](https://github.com/bjarneo/aether) v4.27.2 | prebuilt `aether-linux-arm64` + `aether-wp-linux-arm64` |
+| `omacalc` (calculator) | [`omacom/omacalc`](https://github.com/omacom/omacalc) v0.4.2 | Qt6/QML source build (`./bin/build`) |
 | `omacut` (video trimmer) | [`omacom-io/omacut`](https://github.com/omacom-io/omacut) v0.1.2 | Qt6 source build (`./bin/build`) |
 | `omawrite` (Markdown editor) | [`omacom-io/omawrite`](https://github.com/omacom-io/omawrite) v0.2.0 | Qt6 source build (`./bin/build`) |
 | `tensaku` (screenshot annotation) | [`jondkinney/tensaku`](https://github.com/jondkinney/tensaku) v0.26.6 | prebuilt `tensaku-v0.26.6-aarch64.tar.gz` |
@@ -165,7 +166,7 @@ covers what dnf cannot reach:
 | Fedora repos, every COPR, and the opt-in NordVPN repo | `dnf upgrade` |
 | The Hyprland core (`hyprland` or `hyprland-git`) | `install/helpers/fedora-hyprland.sh`, re-run from `omarchy-update-manual-pkgs`. `dnf upgrade` cannot do this on its own: moving off the fallback means swapping to a differently-named package that conflicts with the installed one. |
 | Flatpak apps (Typora, LocalSend, Obsidian, Moonlight) | `flatpak update --user`, in `omarchy-update-manual-pkgs`. Upstream gets these from the AUR, so `yay -Sua` swept them up; on Fedora nothing was updating them at all until this step existed. |
-| First-party tools (aether, cliamp, omacut, omawrite, tensaku, voxtype, tobi-try, share-picker) | `install/helpers/fedora-first-party.sh`, re-run from `omarchy-update-manual-pkgs`. It is version-pinned and stamped, so it only redownloads or rebuilds a tool when its pin in that script moves. |
+| First-party tools (aether, cliamp, omacalc, omacut, omawrite, tensaku, voxtype, tobi-try, share-picker) | `install/helpers/fedora-first-party.sh`, re-run from `omarchy-update-manual-pkgs`. It is version-pinned and stamped, so it only redownloads or rebuilds a tool when its pin in that script moves. |
 | npx-wrapped npm tools (codex, gemini, copilot, pi, ghui, playwright) | each run resolves the package fresh (`npx --prefer-online`), so they self-update |
 | mise runtimes (node, bun, deno, zls) | **not updated automatically.** `mise use -g <tool>@latest` re-resolves when run by hand. |
 | `uv`, `terminaltexteffects` (pip), 1Password, LazyVim starter, JetBrainsMono Nerd Font | **not updated automatically** - they are installed once |

@@ -58,8 +58,9 @@ If you had personal bindings in `~/.config/hypr/*.conf`, they need to move to th
 
 ## 5. New tools
 
-- First-party tools added upstream: **aether** (wallpaper theming), **omacut** (video trimmer),
-  **omawrite** (writing), **tensaku** (screenshot annotation), **cliamp** (music player),
+- First-party tools added upstream: **aether** (wallpaper theming), **omacalc** (calculator),
+  **omacut** (video trimmer), **omawrite** (writing), **tensaku** (screenshot annotation),
+  **cliamp** (music player),
   **tobi-try** (the `try` command), **voxtype** (voice dictation), and **hyprland-preview-share-picker**
   (the screen-share picker). Upstream ships them as Arch packages; none is a Fedora/COPR package, so
   this port installs each from its aarch64 source — an upstream prebuilt binary or a small source build
