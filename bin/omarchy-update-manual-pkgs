@@ -6,9 +6,9 @@
 # On Arch, `yay -Sua` sweeps up everything outside the distro's repositories. This is the Fedora
 # equivalent: the things a plain `dnf upgrade` can never move. Flatpak apps (Typora, LocalSend,
 # Obsidian, Moonlight from Flathub), and the first-party tools that ship no Fedora/COPR aarch64
-# package and come from upstream release binaries or source builds (aether, cliamp, omacut, omawrite,
-# tensaku, voxtype, tobi-try, hyprland-preview-share-picker). fedora-first-party.sh is version-pinned
-# and stamp-guarded, so it only does work when a pin has moved.
+# package and come from upstream release binaries or source builds (aether, cliamp, omacalc, omacut,
+# omawrite, tensaku, voxtype, tobi-try, hyprland-preview-share-picker). fedora-first-party.sh is
+# version-pinned and stamp-guarded, so it only does work when a pin has moved.
 #
 # It also reconsiders the Hyprland core: `dnf upgrade` cannot move a machine off hyprland-git, since
 # the stable package it wants is a different name it conflicts with. fedora-hyprland.sh swaps back to
