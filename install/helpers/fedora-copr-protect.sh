@@ -26,14 +26,36 @@ DEAD_COPR_REPO_FILES=(
   "/etc/yum.repos.d/_copr:copr.fedorainfracloud.org:erikreider:swayosd.repo"
 )
 
+# Optional COPRs whose last chroot is Fedora 44. The repo file survives a system upgrade, and
+# on a newer release every dnf call fails noisily with a 404 for the missing chroot.
+#   nclundell/fedora-extras - only extra TUIs (lazydocker, bottom, nushell, yazi), none of
+#                            which the base package set requires. Keep it on Fedora 44, where
+#                            it still has a chroot, and drop it from 45 onwards.
+FEDORA_44_ONLY_COPR_REPO_FILES=(
+  "/etc/yum.repos.d/_copr:copr.fedorainfracloud.org:nclundell:fedora-extras.repo"
+)
+
 fedora_remove_dead_copr_repos() {
   local repo_file
+  local fedora_release
+
   for repo_file in "${DEAD_COPR_REPO_FILES[@]}"; do
     if [[ -f "$repo_file" ]]; then
       echo "[INFO] Removing dead COPR repository: $(basename "$repo_file")"
       sudo rm -f "$repo_file"
     fi
   done
+
+  command -v rpm >/dev/null 2>&1 || return 0
+  fedora_release="$(rpm -E %fedora)"
+  if [[ "$fedora_release" =~ ^[0-9]+$ ]] && ((fedora_release >= 45)); then
+    for repo_file in "${FEDORA_44_ONLY_COPR_REPO_FILES[@]}"; do
+      if [[ -f "$repo_file" ]]; then
+        echo "[INFO] Removing COPR repository with no Fedora $fedora_release chroot: $(basename "$repo_file")"
+        sudo rm -f "$repo_file"
+      fi
+    done
+  fi
 }
 
 fedora_apply_copr_protections() {
