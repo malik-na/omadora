@@ -15,11 +15,12 @@ mkdir -p "$home/.config" "$stub_bin"
 cp -r "$ROOT/config/hypr" "$home/.config/hypr"
 
 # The menu reads binds from Hyprland, which is not running here, so stand in for
-# it. A Lua bind reports dispatcher __lua and no arg, and the menu recovers both
-# from the Lua source; an exec bind carries its own command. Both shapes matter:
-# what two chords dispatch is what decides whether they share a row.
+# it. Hyprland 0.57 reports a Lua bind as HL.Dispatcher(<name>) with an opaque
+# numeric arg, and the menu recovers both from the Lua source; an exec bind
+# carries its own command. Both shapes matter: what two chords dispatch is what
+# decides whether they share a row.
 lua_bind() {
-  printf 'bind\n\tmodmask: %s\n\tsubmap: \n\tkey: %s\n\tkeycode: 0\n\tcatchall: false\n\tdescription: %s\n\tdispatcher: __lua\n\targ: \n' "$1" "$2" "$3"
+  printf 'bind\n\tmodmask: %s\n\tsubmap: \n\tkey: %s\n\tkeycode: 0\n\tcatchall: false\n\tdescription: %s\n\tdispatcher: HL.Dispatcher(exec_cmd)\n\targ: %s:%s\n' "$1" "$2" "$3" "$1" "$2"
 }
 
 exec_bind() {
@@ -101,16 +102,56 @@ pass "no entry outgrows the width the menu gives it"
 # the entry: XF86Calculator alone belongs in the tail the menu keeps for media
 # keys, while the calculator itself sits in the body of the list.
 stub_hyprctl <<BINDS
-$(exec_bind 68 "SUPER CTRL + Q" "Calculator" "omacalc")
-$(exec_bind 0 "XF86Calculator" "Calculator" "omacalc")
+$(lua_bind 68 "SUPER CTRL + Q" "Calculator")
+$(lua_bind 0 "XF86Calculator" "Calculator")
 $(exec_bind 8 "ALT + TAB" "Reveal active window on top" "true")
 BINDS
 
 rendered=$(keybindings)
+(( $(grep -c '→ Calculator$' <<<"$rendered") == 1 )) ||
+  fail "the two calculator chords share one row" "$rendered"
+grep -q 'SUPER CTRL + Q / XF86Calculator  *→ Calculator' <<<"$rendered" ||
+  fail "the calculator row names both chords" "$rendered"
 (( $(grep -n '→ Calculator$' <<<"$rendered" | cut -d: -f1) <
    $(grep -n '→ Reveal active window on top$' <<<"$rendered" | cut -d: -f1) )) ||
   fail "a shared chord does not change where its entry ranks" "$rendered"
 pass "a shared chord does not change where its entry ranks"
+
+# Hyprland 0.57 also names a Lua function bind by its address (function: 0x...),
+# which changes every run and must never be dispatched. A Lua bind the config
+# cannot explain must run nothing, never the name and number Hyprland reports.
+reported_bind() {
+  printf 'bind\n\tmodmask: %s\n\tsubmap: \n\tkey: %s\n\tkeycode: 0\n\tcatchall: false\n\tdescription: %s\n\tdispatcher: %s\n\targ: %s\n' "$@"
+}
+
+stub_hyprctl <<BINDS
+$(reported_bind 64 "SPACE" "Omarchy menu" "HL.Dispatcher(global)" 371)
+$(reported_bind 64 "W" "Close window" "HL.Dispatcher(close)" 101)
+$(reported_bind 64 "Q" "Close window" "HL.Dispatcher(close)" 102)
+$(reported_bind 64 "RETURN" "Terminal" "function: 0x55c70da57d20" 18)
+$(reported_bind 68 "Z" "Zoom in" "function: 0x55c70a0f8e10" 175)
+$(reported_bind 0 "switch:on:Lid Switch" "" "HL.Dispatcher(exec_cmd)" 77)
+$(reported_bind 0 "" "Only Hyprland knows" "HL.Dispatcher(close)" 103)
+BINDS
+
+rm -rf "$tmpdir/cache"
+rendered=$(keybindings)
+records=$(cat "$tmpdir"/cache/omarchy/keybindings-*.records)
+grep -qP '→ Omarchy menu\texec\tomarchy-menu toggle$' <<<"$records" ||
+  fail "an hl.dsp bind Hyprland names HL.Dispatcher still resolves from the config" "$records"
+grep -qP '→ Terminal\texec\tomarchy-launch-terminal$' <<<"$records" ||
+  fail "a Lua function Hyprland names by address resolves to its configured command" "$records"
+grep -qP '→ Zoom in\t\t$' <<<"$records" ||
+  fail "a Lua function without a configured command runs nothing" "$records"
+grep -qP '→ Only Hyprland knows\t\t$' <<<"$records" ||
+  fail "a Lua bind whose key is unknown runs nothing" "$records"
+! grep -qE 'HL\.Dispatcher|function: 0x' <<<"$records" ||
+  fail "no record runs the name and number Hyprland reports" "$records"
+! grep -q 'Lid Switch' <<<"$rendered" ||
+  fail "a Lua bind without a description stays hidden" "$rendered"
+grep -q '^SUPER + W / SUPER + Q  *→ Close window$' <<<"$rendered" ||
+  fail "the two Close window chords still share a row" "$rendered"
+pass "picking a row runs its bind when Hyprland names Lua binds HL.Dispatcher or by address"
 
 # The same key written as a keycode arrives by the other road: Hyprland reports
 # the code and the keymap resolves it, after the rename above has run.
