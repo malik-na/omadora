@@ -10,7 +10,7 @@ exit_screensaver() {
   hyprctl eval 'hl.config({ cursor = { invisible = false } })' &>/dev/null || hyprctl keyword cursor:invisible false &>/dev/null || true
   pkill -x tte 2>/dev/null
   pkill -f '[o]rg.omarchy.screensaver' 2>/dev/null
-  exit 0
+  exit "${1:-0}"
 }
 
 # Exit the screensaver on signals and input from keyboard and mouse
@@ -19,8 +19,6 @@ trap exit_screensaver SIGINT SIGTERM SIGHUP SIGQUIT
 printf '\033]11;rgb:00/00/00\007'  # Set background color to black
 
 hyprctl eval 'hl.config({ cursor = { invisible = true } })' &>/dev/null || hyprctl keyword cursor:invisible true &>/dev/null
-
-tty=$(tty 2>/dev/null)
 
 if ! command -v tte >/dev/null 2>&1; then
   if [[ -x "$HOME/.local/bin/tte" ]]; then
@@ -31,14 +29,26 @@ if ! command -v tte >/dev/null 2>&1; then
   fi
 fi
 
+# tte that dies right after launch (a broken python install, say) would otherwise be respawned in a
+# tight loop. Anything that exits sooner than this is treated as a failure, not an animation ending.
+MIN_TTE_RUNTIME=2
+
 while true; do
+  started=$SECONDS
+
   tte -i ~/.config/omarchy/branding/screensaver.txt \
     --frame-rate 120 --canvas-width 0 --canvas-height 0 --reuse-canvas --anchor-canvas c --anchor-text c\
     --random-effect --no-eol --no-restore-cursor &
+  tte_pid=$!
 
-  while pgrep -t "${tty#/dev/}" -x tte >/dev/null; do
+  while kill -0 "$tte_pid" 2>/dev/null; do
     if read -n1 -t 1 || ! screensaver_in_focus; then
       exit_screensaver
     fi
   done
+
+  if (( SECONDS - started < MIN_TTE_RUNTIME )); then
+    notify-send "Screensaver" "tte exited immediately, stopping the screensaver. Run omarchy-update to repair it."
+    exit_screensaver 1
+  fi
 done
