@@ -12,6 +12,10 @@ OMARCHY_INSTALL="${OMARCHY_INSTALL:-$OMARCHY_PATH/install}"
 source "$OMARCHY_INSTALL/helpers/distro.sh"
 
 OLLAMA_VULKAN_FORK="${OLLAMA_VULKAN_FORK:-https://github.com/alandooz/ollama.git}"
+# Temporary pin from the fix proposed in ollama/ollama#18466 (issue #18502).
+# This is not a maintained fork: when upstream merges and releases the ARM64
+# Vulkan backend, retire this pin and use the packaged Ollama. If upstream
+# changes or closes the PR, pick a new commit and re-verify GPU inference.
 OLLAMA_VULKAN_COMMIT="${OLLAMA_VULKAN_COMMIT:-b66bab78829e0524872e93b1614e670fe0e54597}"
 OLLAMA_VULKAN_VERSION="${OLLAMA_VULKAN_VERSION:-0.40.16}"
 OLLAMA_VULKAN_PREFIX="${OLLAMA_VULKAN_PREFIX:-/opt/ollama-vulkan}"
