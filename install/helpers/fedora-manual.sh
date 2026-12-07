@@ -45,11 +45,10 @@ if ! command -v lazydocker &>/dev/null; then
   fi
 fi
 
-# 2. terminaltexteffects (tte) - for install animations
-if ! command -v tte &>/dev/null; then
-  echo "Installing terminaltexteffects (pip)..."
-  pip3 install --user terminaltexteffects
-fi
+# 2. terminaltexteffects (tte) - for install animations and the screensaver. A bare `command -v tte` is
+# not enough: after a Fedora python bump tte is still on PATH but cannot import its module, so
+# fedora-tte.sh runs it and reinstalls for the current python when it fails.
+bash "$OMARCHY_INSTALL/helpers/fedora-tte.sh" || echo "[WARN] terminaltexteffects (tte) check failed, continuing..."
 
 # 3. mise (install script)
 if ! command -v mise &>/dev/null; then

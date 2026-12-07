@@ -10,6 +10,9 @@
 # tensaku, voxtype, tobi-try, hyprland-preview-share-picker). fedora-first-party.sh is version-pinned
 # and stamp-guarded, so it only does work when a pin has moved.
 #
+# terminaltexteffects is a pip --user install tied to the system python, so fedora-tte.sh re-checks it
+# on every run and reinstalls it after a Fedora python bump.
+#
 # It also reconsiders the Hyprland core: `dnf upgrade` cannot move a machine off hyprland-git, since
 # the stable package it wants is a different name it conflicts with. fedora-hyprland.sh swaps back to
 # stable as soon as the COPR has a working build, so the fallback undoes itself unattended.
@@ -39,4 +42,9 @@ fi
 if [[ -f "$OMARCHY_INSTALL/helpers/fedora-first-party.sh" ]]; then
   echo -e "\e[32m\nUpdate first-party tools\e[0m"
   bash "$OMARCHY_INSTALL/helpers/fedora-first-party.sh" || echo "[WARNING] First-party tool update failed - continuing"
+fi
+
+if [[ -f "$OMARCHY_INSTALL/helpers/fedora-tte.sh" ]]; then
+  echo -e "\e[32m\nCheck terminaltexteffects (tte)\e[0m"
+  bash "$OMARCHY_INSTALL/helpers/fedora-tte.sh" || echo "[WARNING] terminaltexteffects check failed - continuing"
 fi

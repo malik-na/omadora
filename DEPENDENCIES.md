@@ -153,7 +153,7 @@ All are installed `--user`, and `omarchy-remove-preinstalls` removes them the sa
 |---|---|
 | `mise` | node, bun, deno, zls (runtimes; **bun is not a Fedora package and never will be - it comes from mise**) |
 | npm registry, via `omarchy-npx-install` wrappers | `@openai/codex`, `@google/gemini-cli`, `@github/copilot`, `@earendil-works/pi-coding-agent`, `@kitlangton/ghui`, `playwright` |
-| pip (`--user`) | `terminaltexteffects` (install animations) |
+| pip (`--user`) | `terminaltexteffects` (install animations, screensaver). `install/helpers/fedora-tte.sh` installs it with `python3 -m pip install --user`, so it lands in the current system python's user site |
 
 ## 7. How each source gets updated
 
@@ -168,7 +168,8 @@ covers what dnf cannot reach:
 | First-party tools (aether, cliamp, omacut, omawrite, tensaku, voxtype, tobi-try, share-picker) | `install/helpers/fedora-first-party.sh`, re-run from `omarchy-update-manual-pkgs`. It is version-pinned and stamped, so it only redownloads or rebuilds a tool when its pin in that script moves. |
 | npx-wrapped npm tools (codex, gemini, copilot, pi, ghui, playwright) | each run resolves the package fresh (`npx --prefer-online`), so they self-update |
 | mise runtimes (node, bun, deno, zls) | **not updated automatically.** `mise use -g <tool>@latest` re-resolves when run by hand. |
-| `uv`, `terminaltexteffects` (pip), 1Password, LazyVim starter, JetBrainsMono Nerd Font | **not updated automatically** - they are installed once |
+| `terminaltexteffects` (pip) | `install/helpers/fedora-tte.sh`, re-run from `omarchy-update-manual-pkgs`. It runs `tte --version`, and reinstalls with `python3 -m pip install --user terminaltexteffects` when that fails. A Fedora release that bumps the system python leaves the module behind in the old `~/.local/lib/pythonX.Y`, so this repairs it on the next update. It does not upgrade a working tte. |
+| `uv`, 1Password, LazyVim starter, JetBrainsMono Nerd Font | **not updated automatically** - they are installed once |
 
 ## 8. What this repository does *not* use
 
