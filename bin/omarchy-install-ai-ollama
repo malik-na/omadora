@@ -1,0 +1,31 @@
+#!/bin/bash
+
+# omarchy:summary=Install Ollama with GPU inference on Apple Silicon Linux
+# omarchy:requires-sudo=true
+
+set -e
+
+OMARCHY_INSTALL="${OMARCHY_INSTALL:-$OMARCHY_PATH/install}"
+source "$OMARCHY_INSTALL/helpers/distro.sh"
+
+# Fedora on aarch64 can use Mesa's Honeykrisp Vulkan driver for Ollama inference.
+# The dedicated recipe builds the ARM64 Vulkan backend; everywhere else fall back
+# to the packaged Ollama chosen by the GPU vendor.
+if is_fedora && [[ $(uname -m) == aarch64 ]] &&
+  omarchy-cmd-present vulkaninfo &&
+  vulkaninfo --summary 2>/dev/null | grep -qi Honeykrisp; then
+  echo "Installing Ollama with the Vulkan backend for Apple Silicon..."
+  bash "$OMARCHY_INSTALL/helpers/fedora-ollama-vulkan.sh"
+  exit 0
+fi
+
+if omarchy-cmd-present nvidia-smi; then
+  ollama_pkg=ollama-cuda
+elif omarchy-cmd-present rocminfo; then
+  ollama_pkg=ollama-rocm
+else
+  ollama_pkg=ollama
+fi
+
+echo "Installing Ollama ($ollama_pkg)..."
+omarchy-pkg-add "$ollama_pkg"
