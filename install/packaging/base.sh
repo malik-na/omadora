@@ -36,10 +36,12 @@ packages=("${core_packages[@]}" "${selected_optional_pkgs[@]}")
 # Install each package, skipping ones already present and collecting failures so
 # a single missing package never aborts the whole base install.
 failed_packages=()
+skipped_packages=()
 for pkg in "${packages[@]}"; do
   [[ -z "$pkg" ]] && continue
   if omarchy_package_installed "$pkg"; then
     echo "[SKIPPED] $pkg (already installed)"
+    skipped_packages+=("$pkg")
     continue
   fi
 
@@ -54,6 +56,15 @@ for pkg in "${packages[@]}"; do
     fi
   fi
 done
+
+# A skipped package may have arrived as a dependency of something else. Mark it as
+# user-installed so `dnf autoremove` (run by omarchy-update-system-pkgs) cannot remove a
+# package the base set requires. Failure here must not fail the install: the package is
+# already present, and a warning is enough.
+if ((${#skipped_packages[@]} > 0)); then
+  omarchy_mark_packages_installed "${skipped_packages[@]}" ||
+    echo "[WARN] Could not mark already-installed base packages as user-installed"
+fi
 
 echo
 if ((${#failed_packages[@]} > 0)); then

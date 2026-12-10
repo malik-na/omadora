@@ -24,6 +24,10 @@ omarchy_install_package() {
   fedora_install_package "$package"
 }
 
+omarchy_mark_packages_installed() {
+  fedora_mark_packages_installed "$@"
+}
+
 omarchy_install_package_with_fallback() {
   local package="$1"
   fedora_install_package "$package"
